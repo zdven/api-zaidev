@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>api zaidev — Documentation & Playground</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Space Grotesk', 'sans-serif'],
+                        'sans': ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                        'mono': ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --surface-color: #161b22;
+            --border-color: #30363d;
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+            --accent-green: #238636;
+            --accent-blue: #1f6feb;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding-top: 88px;
+            padding-bottom: 80px;
+        }
+
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+        .font-mono { font-family: 'Fira Code', monospace; }
+
+        
+        #webgl-container {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.35;
+        }
+
+        .card-3d {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow:
+                0 14px 40px rgba(0,0,0,0.55),
+                0 2px 0 rgba(255,255,255,0.05) inset,
+                0 -2px 0 rgba(0,0,0,0.25) inset;
+            transform-style: preserve-3d;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+            will-change: transform;
+        }
+
+        .card-3d:hover {
+            border-color: #58a6ff;
+            box-shadow:
+                0 22px 50px rgba(31,111,235,0.28),
+                0 2px 0 rgba(255,255,255,0.08) inset,
+                0 -2px 0 rgba(0,0,0,0.25) inset;
+        }
+
+        .scroll-reveal {
+            opacity: 1;
+            transform: none;
+        }
+        .scroll-reveal.visible {
+            opacity: 1;
+            transform: none;
+        }
+
+        .btn-3d {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: #21262d;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-weight: 600;
+            padding: 0.6rem 1.2rem;
+            box-shadow: 0 4px 0 #0d1117, 0 6px 14px rgba(0,0,0,0.4);
+            transition: all 0.15s ease;
+            cursor: pointer;
+            transform: translateY(0);
+        }
+
+        .btn-3d:hover {
+            background: #30363d;
+            border-color: #8b949e;
+            transform: translateY(-3px);
+            box-shadow: 0 7px 0 #0d1117, 0 12px 22px rgba(0,0,0,0.5);
+        }
+
+        .btn-3d:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 0 #0d1117, 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            border-color: #388bfd;
+            color: #ffffff;
+            box-shadow: 0 4px 0 #0d2d6b, 0 6px 14px rgba(31,111,235,0.4);
+        }
+
+        .btn-primary:hover {
+            background: #388bfd;
+            box-shadow: 0 7px 0 #0d2d6b, 0 12px 22px rgba(31,111,235,0.5);
+        }
+
+        .btn-primary:active {
+            box-shadow: 0 2px 0 #0d2d6b, 0 4px 8px rgba(31,111,235,0.3);
+        }
+
+        
+        .sidebar-cat-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            width: 100%;
+            text-align: left;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            background: transparent;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-cat-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-cat-btn.is-active {
+            border-color: #58a6ff;
+            background: rgba(31, 111, 235, 0.15);
+            color: #58a6ff;
+        }
+
+        .sidebar-cat-btn .cat-count {
+            margin-left: auto;
+            background: #21262d;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            font-size: 0.68rem;
+            padding: 0.1rem 0.5rem;
+        }
+
+        
+        #loadingScreen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            perspective: 800px;
+        }
+
+        .loader-scene {
+            perspective: 500px;
+            margin-bottom: 1.75rem;
+        }
+        .loader-cube {
+            width: 56px;
+            height: 56px;
+            position: relative;
+            margin: 0 auto;
+            transform-style: preserve-3d;
+            animation: loaderCubeSpin 2.2s infinite linear;
+        }
+        .loader-cube .lf {
+            position: absolute;
+            width: 56px;
+            height: 56px;
+            border: 1.5px solid rgba(88,166,255,0.75);
+            border-radius: 6px;
+            backface-visibility: visible;
+        }
+        .loader-cube .lf-f {
+            transform: translateZ(28px);
+            background: linear-gradient(145deg, rgba(31,111,235,0.75), rgba(88,166,255,0.3));
+            box-shadow: inset 0 0 22px rgba(88,166,255,0.5), 0 0 18px rgba(31,111,235,0.35);
+        }
+        .loader-cube .lf-b {
+            transform: rotateY(180deg) translateZ(28px);
+            background: linear-gradient(145deg, rgba(35,134,54,0.55), rgba(31,111,235,0.35));
+            box-shadow: inset 0 0 18px rgba(63,185,80,0.4);
+        }
+        .loader-cube .lf-r {
+            transform: rotateY(90deg) translateZ(28px);
+            background: linear-gradient(145deg, rgba(31,111,235,0.5), rgba(13,17,23,0.85));
+            box-shadow: inset 0 0 14px rgba(88,166,255,0.3);
+        }
+        .loader-cube .lf-l {
+            transform: rotateY(-90deg) translateZ(28px);
+            background: linear-gradient(145deg, rgba(88,166,255,0.4), rgba(13,17,23,0.9));
+            box-shadow: inset 0 0 14px rgba(88,166,255,0.25);
+        }
+        .loader-cube .lf-t {
+            transform: rotateX(90deg) translateZ(28px);
+            background: linear-gradient(145deg, rgba(227,179,65,0.4), rgba(31,111,235,0.45));
+            box-shadow: inset 0 0 16px rgba(227,179,65,0.35);
+        }
+        .loader-cube .lf-bt {
+            transform: rotateX(-90deg) translateZ(28px);
+            background: linear-gradient(145deg, rgba(13,17,23,0.95), rgba(31,111,235,0.3));
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.55);
+        }
+        @keyframes loaderCubeSpin {
+            0%   { transform: rotateX(-18deg) rotateY(0deg); }
+            100% { transform: rotateX(-18deg) rotateY(360deg); }
+        }
+        .loader-ring {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 90px; height: 90px;
+            margin: -45px 0 0 -45px;
+            border: 1.5px solid transparent;
+            border-top-color: rgba(88,166,255,0.55);
+            border-right-color: rgba(63,185,80,0.35);
+            border-radius: 50%;
+            animation: loaderRing 1.6s linear infinite;
+            pointer-events: none;
+        }
+        .loader-ring:nth-child(2) {
+            width: 110px; height: 110px;
+            margin: -55px 0 0 -55px;
+            border-top-color: rgba(210,168,255,0.4);
+            border-right-color: transparent;
+            border-bottom-color: rgba(227,179,65,0.3);
+            animation-duration: 2.4s;
+            animation-direction: reverse;
+        }
+        @keyframes loaderRing {
+            to { transform: rotate(360deg); }
+        }
+        .loader-glow {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 80px; height: 80px;
+            margin: -40px 0 0 -40px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(31,111,235,0.35) 0%, transparent 70%);
+            animation: loaderPulse 1.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes loaderPulse {
+            0%, 100% { transform: scale(0.85); opacity: 0.5; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+
+        #welcomeModal {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(13, 17, 23, 0.82);
+            backdrop-filter: blur(10px);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+            perspective: 1400px;
+        }
+
+        #welcomeModal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #welcomeModal .welcome-stack {
+            position: relative;
+            transform-style: preserve-3d;
+            max-width: 420px;
+            width: 100%;
+        }
+        #welcomeModal .welcome-layer {
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-color);
+            pointer-events: none;
+        }
+        #welcomeModal .wl-1 {
+            transform: translateZ(-28px) translateY(12px) scale(0.96);
+            opacity: 0.45;
+        }
+        #welcomeModal .wl-2 {
+            transform: translateZ(-56px) translateY(24px) scale(0.92);
+            opacity: 0.2;
+        }
+        #welcomeModal .card-3d {
+            transform: translateY(36px) scale(0.88) rotateX(-20deg);
+            transform-origin: bottom center;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+        #welcomeModal.show .card-3d {
+            transform: translateY(0) scale(1) rotateX(0deg);
+        }
+        #welcomeModal .card-3d::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            padding: 1.5px;
+            background: linear-gradient(125deg, #1f6feb, #3fb950, #e3b341, #d2a8ff, #1f6feb);
+            background-size: 300% 300%;
+            animation: borderFlow 5s linear infinite;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0.55;
+            pointer-events: none;
+        }
+        @keyframes borderFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 300% 50%; }
+        }
+        .welcome-float-cube {
+            position: absolute;
+            top: -18px;
+            right: -14px;
+            z-index: 6;
+            filter: drop-shadow(0 10px 16px rgba(31,111,235,0.5));
+            animation: floatCube 3s ease-in-out infinite;
+        }
+        @keyframes floatCube {
+            0%, 100% { transform: translateY(0) rotateZ(0deg); }
+            50% { transform: translateY(-12px) rotateZ(8deg); }
+        }
+        .mini-cube {
+            width: 36px;
+            height: 36px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: miniSpin 7s infinite linear;
+        }
+        .mini-cube .mf {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border: 1.5px solid rgba(88,166,255,0.7);
+            border-radius: 3px;
+        }
+        .mini-cube .mf-f {
+            transform: translateZ(18px);
+            background: linear-gradient(145deg, rgba(31,111,235,0.7), rgba(88,166,255,0.25));
+            box-shadow: inset 0 0 14px rgba(88,166,255,0.4);
+        }
+        .mini-cube .mf-b {
+            transform: rotateY(180deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(35,134,54,0.5), rgba(31,111,235,0.3));
+        }
+        .mini-cube .mf-r {
+            transform: rotateY(90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(31,111,235,0.45), rgba(13,17,23,0.8));
+        }
+        .mini-cube .mf-l {
+            transform: rotateY(-90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(88,166,255,0.35), rgba(13,17,23,0.85));
+        }
+        .mini-cube .mf-t {
+            transform: rotateX(90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(227,179,65,0.4), rgba(31,111,235,0.4));
+        }
+        .mini-cube .mf-bt {
+            transform: rotateX(-90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(13,17,23,0.9), rgba(31,111,235,0.25));
+        }
+        @keyframes miniSpin {
+            0% { transform: rotateX(-15deg) rotateY(0deg); }
+            100% { transform: rotateX(-15deg) rotateY(360deg); }
+        }
+        @keyframes iconTilt {
+            0%, 100% { transform: rotateY(0deg) rotateX(0deg) translateZ(0); }
+            25% { transform: rotateY(20deg) rotateX(12deg) translateZ(6px); }
+            75% { transform: rotateY(-16deg) rotateX(-8deg) translateZ(4px); }
+        }
+        .orbit-dot {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 6px; height: 6px;
+            margin-top: -3px; margin-left: -3px;
+            border-radius: 50%;
+            background: #58a6ff;
+            box-shadow: 0 0 10px #58a6ff, 0 0 3px #fff;
+            animation: orbit 2.6s linear infinite;
+        }
+        .orbit-dot:nth-child(2) { animation-delay: -0.87s; background: #3fb950; box-shadow: 0 0 10px #3fb950, 0 0 3px #fff; }
+        .orbit-dot:nth-child(3) { animation-delay: -1.73s; background: #e3b341; box-shadow: 0 0 10px #e3b341, 0 0 3px #fff; }
+        @keyframes orbit {
+            from { transform: rotate(0deg) translateX(30px) rotate(0deg); }
+            to   { transform: rotate(360deg) translateX(30px) rotate(-360deg); }
+        }
+
+        .stat-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 0.75rem;
+            text-align: center;
+            box-shadow:
+                0 10px 28px rgba(0,0,0,0.45),
+                0 1px 0 rgba(255,255,255,0.04) inset;
+            transform-style: preserve-3d;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            will-change: transform;
+        }
+        .stat-card:hover {
+            border-color: #58a6ff;
+            box-shadow: 0 16px 36px rgba(31,111,235,0.22), 0 1px 0 rgba(255,255,255,0.06) inset;
+        }
+        .api-item-content {
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        
+
+        .req-loader-wrap {
+            width: 72px; height: 72px;
+            perspective: 400px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .req-cube {
+            width: 36px; height: 36px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: loaderCubeSpin 1.8s infinite linear;
+        }
+        .req-cube .rf {
+            position: absolute;
+            width: 36px; height: 36px;
+            border: 1.5px solid rgba(88,166,255,0.75);
+            border-radius: 4px;
+        }
+        .req-cube .rf-f {
+            transform: translateZ(18px);
+            background: linear-gradient(145deg, rgba(31,111,235,0.8), rgba(88,166,255,0.3));
+            box-shadow: inset 0 0 14px rgba(88,166,255,0.5), 0 0 12px rgba(31,111,235,0.35);
+        }
+        .req-cube .rf-b {
+            transform: rotateY(180deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(35,134,54,0.55), rgba(31,111,235,0.35));
+        }
+        .req-cube .rf-r {
+            transform: rotateY(90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(31,111,235,0.5), rgba(13,17,23,0.85));
+        }
+        .req-cube .rf-l {
+            transform: rotateY(-90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(88,166,255,0.4), rgba(13,17,23,0.9));
+        }
+        .req-cube .rf-t {
+            transform: rotateX(90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(227,179,65,0.4), rgba(31,111,235,0.45));
+        }
+        .req-cube .rf-bt {
+            transform: rotateX(-90deg) translateZ(18px);
+            background: linear-gradient(145deg, rgba(13,17,23,0.95), rgba(31,111,235,0.3));
+        }
+
+        .marquee-strip {
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(22, 27, 34, 0.7);
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .marquee-track {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 20s linear infinite;
+        }
+
+        .marquee-track span {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 8px 1.5rem;
+            display: inline-block;
+            color: var(--text-muted);
+        }
+
+        @keyframes marquee {
+            from { transform: translateX(0); }
+            to { transform: translateX(-100%); }
+        }
+
+        
+        .content-type-badge {
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            background: #21262d;
+            color: #58a6ff;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .response-media-container {
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .response-media-container img,
+        .response-media-container video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .code-block {
+            font-family: 'Fira Code', monospace;
+            font-weight: 400;
+            background: #0d1117;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+            border-radius: 8px;
+        }
+
+        
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--surface-color);
+            padding: 14px 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            max-width: 350px;
+            transform: translateY(120px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        @media (min-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 14px;
+            }
+        }
+
+        .stat-card {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--surface-color);
+            padding: 14px 16px;
+            text-align: left;
+            box-shadow:
+                0 10px 28px rgba(0,0,0,0.45),
+                0 1px 0 rgba(255,255,255,0.04) inset;
+            transform-style: preserve-3d;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            will-change: transform;
+        }
+
+        .stat-card:hover {
+            border-color: #58a6ff;
+            box-shadow: 0 16px 36px rgba(31,111,235,0.22), 0 1px 0 rgba(255,255,255,0.06) inset;
+        }
+
+        .stat-card .stat-num {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        @media (min-width: 768px) {
+            .stat-card .stat-num { font-size: 1.85rem; }
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            opacity: 0.6;
+            margin-top: 8px;
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%238b949e' d='M10.293 3.293L6 7.586 1.707 3.293A1 1 0 00.293 4.707l5 5a1 1 0 001.414 0l5-5a1 1 0 10-1.414-1.414z'/%3E%3C/svg%3E") no-repeat right 0.9rem center/10px;
+            padding-right: 2.5rem !important;
+            border-radius: 8px !important;
+        }
+
+        
+        .fixed-navbar {
+            top: 0; left: 0; width: 100%; z-index: 30; height: 80px;
+            background-color: rgba(13, 17, 23, 0.85);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .navbar-container {
+            max-width: 76rem;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            height: 100%;
+        }
+
+        .brand-logo {
+            width: 36px; height: 36px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: #21262d;
+        }
+
+        
+        .hamburger-menu-wrapper { position: relative; }
+        .hamburger-checkbox { display: none; }
+
+        .hamburger-button {
+            display: flex; flex-direction: column; justify-content: space-between;
+            width: 38px; height: 26px; cursor: pointer; padding: 6px; z-index: 33;
+            border: 1px solid var(--border-color); border-radius: 8px; background: #21262d;
+        }
+
+        .hamburger-button span {
+            display: block; height: 2px; background: var(--text-main); transition: all 0.3s ease-in-out; border-radius: 2px;
+        }
+
+        .hamburger-checkbox:checked~.hamburger-button span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+        .hamburger-checkbox:checked~.hamburger-button span:nth-child(2) { opacity: 0; }
+        .hamburger-checkbox:checked~.hamburger-button span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+        .mobile-menu {
+            position: fixed; top: 0; right: -300px; width: 260px; height: 100vh;
+            background: #0d1117; transition: right 0.3s ease-in-out; z-index: 32; overflow-y: auto; padding-top: 96px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .hamburger-checkbox:checked~.mobile-menu { right: 0; }
+
+        .mobile-menu-close {
+            position: absolute; top: 1.25rem; right: 1.25rem;
+            width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border-color); border-radius: 8px; background: var(--surface-color);
+            color: var(--text-main); cursor: pointer; font-size: 0.95rem; transition: all 0.2s ease-in-out;
+        }
+
+        .mobile-menu-close:hover { background: #21262d; color: #58a6ff; }
+
+        .mobile-menu-items { padding: 1.5rem; }
+
+        .mobile-nav-link {
+            display: flex; align-items: center; color: var(--text-main); padding: 0.85rem 1rem; margin-bottom: 0.75rem;
+            text-decoration: none; font-weight: 600; border: 1px solid var(--border-color); border-radius: 8px; background: var(--surface-color);
+        }
+
+        .mobile-menu-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: rgba(0,0,0,0.6); z-index: 31; display: none;
+        }
+        .hamburger-checkbox:checked~.mobile-menu-overlay { display: block; }
+
+        .desktop-menu { display: none; }
+
+        
+        .endpoint-expand {
+            transition: all 0.3s ease-in-out; max-height: 0; overflow: hidden; opacity: 0; margin: 0; padding: 0;
+        }
+
+        .endpoint-expand.open { max-height: 2400px; opacity: 1; margin-top: 20px; }
+
+        .api-item-content {
+            padding: 20px 24px;
+            background-color: var(--surface-color);
+            color: var(--text-main);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+            border: 1px solid var(--border-color);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow:
+                0 8px 24px rgba(0,0,0,0.4),
+                0 1px 0 rgba(255,255,255,0.04) inset,
+                0 -1px 0 rgba(0,0,0,0.2) inset;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        .api-item-content:hover {
+            border-color: #58a6ff;
+            box-shadow:
+                0 14px 32px rgba(31,111,235,0.2),
+                0 1px 0 rgba(255,255,255,0.06) inset;
+        }
+
+        .api-item-content h5 { margin-bottom: 4px; }
+        .api-item-content .text-muted { font-size: 0.8rem; color: var(--text-muted); }
+
+        .endpoint-panel {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            background: #0d1117;
+            margin-top: 8px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.03);
+            transform-style: preserve-3d;
+        }
+
+        .form-control-custom {
+            border-radius: 8px; padding: 10px 14px; border: 1px solid var(--border-color); font-size: 0.9rem;
+            background: var(--surface-color); color: var(--text-main); font-weight: 500; transition: border-color 0.2s;
+        }
+
+        .form-control-custom:focus { outline: none !important; border-color: #58a6ff !important; }
+
+        .category-header {
+            font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 1rem; padding: 0.6rem 1.2rem;
+            display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-color);
+        }
+
+        .btn-dark-custom {
+            background-color: #21262d; color: #58a6ff; border: 1px solid var(--border-color); border-radius: 6px;
+            padding: 5px 10px; font-weight: 600; font-size: 0.75rem; font-family: 'Fira Code', monospace;
+        }
+
+        @media (min-width: 1024px) { .desktop-menu { display: flex; } }
+
+        .donasi-modal {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(8px);
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            padding: 1rem;
+        }
+        .donasi-modal.show { opacity: 1; visibility: visible; }
+        .donasi-modal-box {
+            position: relative;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            max-width: 380px; width: 100%;
+            padding: 1.75rem;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7);
+            transform: translateY(30px) scale(0.92);
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .donasi-modal.show .donasi-modal-box { transform: translateY(0) scale(1); }
+        .donasi-close-btn {
+            position: absolute; top: 1rem; right: 1rem;
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border-color); border-radius: 8px; background: #21262d;
+            color: var(--text-main); cursor: pointer; font-size: 0.9rem; transition: all 0.2s ease;
+        }
+        .donasi-close-btn:hover { color: #58a6ff; border-color: #58a6ff; }
+        .donasi-tabs {
+            display: flex; gap: 0.35rem; margin-bottom: 1.25rem;
+            border: 1px solid var(--border-color); border-radius: 10px; padding: 4px; background: #0d1117;
+        }
+        .donasi-tab-btn {
+            flex: 1; padding: 0.55rem 0.75rem; border-radius: 7px; border: 1px solid transparent; background: transparent;
+            color: var(--text-muted); font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: all 0.2s ease;
+            font-family: inherit;
+        }
+        .donasi-tab-btn.is-active { background: var(--surface-color); color: #58a6ff; border-color: var(--border-color); }
+        .donasi-qr-wrap {
+            background: #fff; border-radius: 12px; padding: 0.75rem; margin-bottom: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border-color);
+        }
+        .donasi-qr-img { width: 100%; max-width: 220px; aspect-ratio: 1 / 1; object-fit: contain; display: block; margin: 0 auto; border-radius: 6px; }
+        .donasi-account-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+            background: #0d1117; border: 1px solid var(--border-color); border-radius: 10px; padding: 0.75rem 1rem;
+        }
+        .donasi-account-label { font-size: 0.68rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+        .donasi-account-number { font-size: 0.95rem; font-weight: 700; color: var(--text-main); letter-spacing: 0.02em; }
+        .donasi-copy-btn {
+            flex-shrink: 0; display: flex; align-items: center; gap: 0.35rem;
+            padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--border-color); background: #21262d;
+            color: var(--text-main); font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+            font-family: inherit;
+        }
+        .donasi-copy-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+        .donasi-copy-btn.copied { border-color: #3fb950; color: #3fb950; }
+        .donasi-panel.hidden { display: none; }
+
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="donasiModal" class="donasi-modal" role="dialog" aria-modal="true" aria-labelledby="donasiTitle">
+        <div class="donasi-modal-box">
+            <button type="button" id="donasiCloseBtn" class="donasi-close-btn" aria-label="Tutup">
+                <i class="fas fa-xmark"></i>
+            </button>
+            <h2 id="donasiTitle" class="font-display font-bold text-xl mb-1">Dukung api zaidev</h2>
+            <p class="text-sm text-gray-400 font-medium leading-relaxed mb-4">
+                Donasi kamu membantu api zaidev tetap online dan terus berkembang. Terima kasih atas dukungannya.
+            </p>
+
+            <div class="donasi-tabs">
+                <button type="button" class="donasi-tab-btn is-active" data-country="id">Indonesia</button>
+                <button type="button" class="donasi-tab-btn" data-country="my">Malaysia</button>
+            </div>
+
+            <div class="donasi-panel" data-country-panel="id">
+                <div class="donasi-qr-wrap">
+                    <img src="https://d.top4top.io/p_3869t7t6m1.jpg" alt="QR DANA Indonesia" class="donasi-qr-img" id="donasiQr-id">
+                </div>
+                <button type="button" class="btn-3d w-full py-2.5 text-sm mb-3 donasi-download-btn" style="display:flex; align-items:center; justify-content:center; gap:0.5rem;"
+                        data-download-url="https://d.top4top.io/p_3869t7t6m1.jpg" data-download-name="QR-DANA-Indonesia.jpg">
+                    <i class="fas fa-download"></i> Unduh QR
+                </button>
+                <div class="donasi-account-row">
+                    <div>
+                        <div class="donasi-account-label">DANA</div>
+                        <div class="donasi-account-number font-mono">085133152904</div>
+                    </div>
+                    <button type="button" class="donasi-copy-btn" data-copy="085133152904">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+            </div>
+
+            <div class="donasi-panel hidden" data-country-panel="my">
+                <div class="donasi-qr-wrap">
+                    <img src="https://c.top4top.io/p_3869kdiz91.jpg" alt="QR DuitNow Malaysia" class="donasi-qr-img" id="donasiQr-my">
+                </div>
+                <button type="button" class="btn-3d w-full py-2.5 text-sm mb-3 donasi-download-btn" style="display:flex; align-items:center; justify-content:center; gap:0.5rem;"
+                        data-download-url="https://c.top4top.io/p_3869kdiz91.jpg" data-download-name="QR-DuitNow-Malaysia.jpg">
+                    <i class="fas fa-download"></i> Unduh QR
+                </button>
+                <div class="donasi-account-row">
+                    <div>
+                        <div class="donasi-account-label">DuitNow</div>
+                        <div class="donasi-account-number font-mono">141383296040</div>
+                    </div>
+                    <button type="button" class="donasi-copy-btn" data-copy="141383296040">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="webgl-container"></div>
+
+    <div id="loadingScreen">
+        <div class="text-center relative">
+            <div class="loader-scene relative mx-auto" style="width:120px;height:120px;display:flex;align-items:center;justify-content:center;">
+                <div class="loader-glow"></div>
+                <div class="loader-ring"></div>
+                <div class="loader-ring"></div>
+                <div class="loader-cube">
+                    <div class="lf lf-f"></div>
+                    <div class="lf lf-b"></div>
+                    <div class="lf lf-r"></div>
+                    <div class="lf lf-l"></div>
+                    <div class="lf lf-t"></div>
+                    <div class="lf lf-bt"></div>
+                </div>
+            </div>
+            <p class="font-display font-bold text-sm tracking-widest text-[#58a6ff] mt-2">BOOTING api zaidev V2.0...</p>
+        </div>
+    </div>
+
+    <div id="welcomeModal">
+        <div class="welcome-stack">
+            <div class="welcome-layer wl-2"></div>
+            <div class="welcome-layer wl-1"></div>
+            <div class="card-3d p-6 sm:p-8 text-center relative">
+                <div class="welcome-float-cube">
+                    <div class="mini-cube">
+                        <div class="mf mf-f"></div>
+                        <div class="mf mf-b"></div>
+                        <div class="mf mf-r"></div>
+                        <div class="mf mf-l"></div>
+                        <div class="mf mf-t"></div>
+                        <div class="mf mf-bt"></div>
+                    </div>
+                </div>
+                <div class="w-14 h-14 rounded-xl bg-[#1f6feb]/20 border border-[#58a6ff]/45 flex items-center justify-center mx-auto mb-4 text-[#58a6ff]" style="position:relative;transform-style:preserve-3d;animation:iconTilt 5s ease-in-out infinite;box-shadow:0 8px 20px rgba(31,111,235,0.3),inset 0 1px 0 rgba(255,255,255,0.1);">
+                    <i class="fas fa-key text-xl"></i>
+                    <span class="orbit-dot"></span>
+                    <span class="orbit-dot"></span>
+                    <span class="orbit-dot"></span>
+                </div>
+                <h3 class="font-display font-bold text-lg text-white mb-2">Selamat Datang di api zaidev</h3>
+                <p class="text-gray-400 text-xs mb-6">Silakan gunakan kunci akses di bawah ini untuk mulai menjelajahi dan menguji endpoint.</p>
+                <div class="bg-[#0d1117] border border-[var(--border-color)] p-3 rounded-lg mb-6 flex items-center justify-between" style="box-shadow:0 4px 0 #010409,inset 0 1px 0 rgba(255,255,255,0.04);">
+                    <span class="text-xs font-mono text-gray-400">PUBLIC KEY:</span>
+                    <span class="text-xs font-mono font-bold text-[#58a6ff]" id="publicKeyText">qsr</span>
+                    <button onclick="copyPublicKey()" class="text-gray-400 hover:text-white transition-colors text-xs ml-2"><i class="fas fa-copy"></i></button>
+                </div>
+                <div class="space-y-3">
+                    <a href="https://t.me/t_xxsb" target="_blank" class="btn-3d btn-primary w-full py-3 text-xs flex items-center justify-center gap-2">
+                        <i class="fab fa-telegram text-sm"></i> JOIN CHANNEL
+                    </a>
+                    <button onclick="closeWelcomeModal()" class="btn-3d w-full py-2.5 text-xs text-gray-300">
+                        Lanjut ke Dokumentasi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+        window.scrollTo(0, 0);
+    </script>
+
+    <nav class="fixed-navbar">
+        <div class="navbar-container">
+            <div class="flex items-center gap-3">
+                <img src="https://d.top4top.io/p_3866f3zva1.jpg" alt="api zaidev Logo" class="brand-logo" onerror="this.style.display='none'">
+                <h1 id="titleApiNav" class="text-lg font-display font-bold text-white">api zaidev</h1>
+            </div>
+
+            <div class="hamburger-menu-wrapper lg:hidden">
+                <input type="checkbox" class="hamburger-checkbox" id="hamburger-toggle">
+                <label for="hamburger-toggle" class="hamburger-button">
+                    <span></span><span></span><span></span>
+                </label>
+
+                <div class="mobile-menu">
+                    <label for="hamburger-toggle" class="mobile-menu-close" aria-label="Tutup menu">
+                        <i class="fas fa-xmark"></i>
+                    </label>
+                    <div class="mobile-menu-items">
+                        <a href="/" class="mobile-nav-link"><i class="fas fa-house mr-3 text-[#58a6ff]"></i> Home</a>
+                        <a href="/docs" class="mobile-nav-link"><i class="fas fa-book mr-3 text-[#58a6ff]"></i> Playground</a>
+                        <a href="/api-reference.html" class="mobile-nav-link"><i class="fas fa-code mr-3 text-[#58a6ff]"></i> API Reference</a>
+                        <button type="button" data-donasi-open class="mobile-nav-link w-full" style="cursor:pointer; font-family:inherit; text-align:left;"><i class="fas fa-heart mr-3 text-[#e3b341]"></i> Donasi</button>
+                        <div class="h-[1px] bg-[var(--border-color)] my-3"></div>
+                        <a id="Whatsapp" href="#" class="mobile-nav-link"><i class="fab fa-whatsapp mr-3 text-emerald-400"></i> WhatsApp</a>
+                    </div>
+                </div>
+
+                <label for="hamburger-toggle" class="mobile-menu-overlay"></label>
+            </div>
+
+            <div class="desktop-menu hidden lg:flex items-center gap-6">
+                <a href="/" class="text-gray-400 hover:text-white font-semibold text-sm transition-colors">Home</a>
+                <a href="/docs" class="text-[#58a6ff] font-semibold text-sm">Playground</a>
+                <a href="/api-reference.html" class="text-gray-400 hover:text-white font-semibold text-sm transition-colors">API Reference</a>
+                <button type="button" data-donasi-open class="text-gray-400 hover:text-[#e3b341] font-semibold text-sm transition-colors flex items-center gap-1.5" style="background:none; border:none; cursor:pointer; font-family:inherit;">
+                    <i class="fas fa-heart text-[#e3b341]"></i> Donasi
+                </button>
+                <a id="WhatsappDesktop" href="#" class="btn-3d text-sm py-2 px-4" style="background: #21262d;">
+                    <i class="fab fa-whatsapp mr-1 text-emerald-400"></i> Contact
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl lg:max-w-7xl mx-auto px-4 md:px-6 py-4 relative">
+
+        <header class="mb-4 relative">
+
+            <div class="marquee-strip mb-4 rounded-xl">
+                <div class="marquee-track">
+                    <span>FAST RESPONSE</span><span>•</span>
+                    <span>BUILT BY ZAIDEV</span><span>•</span>
+                    <span>TEST ENDPOINTS LIVE</span><span>•</span>
+                    <span>SIMPLE INTEGRATION</span><span>•</span>
+                    <span>api zaidev V2.0</span><span>•</span>
+                </div>
+            </div>
+
+            <div class="stats-grid mb-4">
+                <div class="stat-card">
+                    <div class="stat-num text-[#58a6ff]" id="totalEndpoints">—</div>
+                    <div class="stat-label">Endpoints</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num text-[#d2a8ff]" id="totalCategories">—</div>
+                    <div class="stat-label">Categories</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num text-[#3fb950]" id="statusReady">—</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num font-mono text-xl text-[#e3b341]">v2.0</div>
+                    <div class="stat-label">API Version</div>
+                </div>
+            </div>
+
+            <div class="mb-6 flex items-center gap-3">
+                <div class="relative flex-1">
+                    <input type="text" id="searchInput" class="form-control-custom text-sm w-full py-3 px-4" placeholder="Cari endpoint, path, atau metode..." autocomplete="off">
+                </div>
+                <span id="searchResultsCount" class="hidden text-xs py-2.5 px-4 rounded-lg bg-[#21262d] border border-[var(--border-color)] font-mono text-[#58a6ff]">
+                    <span id="resultsCount">0</span> ditemukan
+                </span>
+            </div>
+
+            <div class="lg:hidden">
+                <div class="flex overflow-x-auto gap-2 py-2" id="categoryScroll">
+                </div>
+            </div>
+        </header>
+
+        <div class="lg:flex lg:items-start lg:gap-8">
+
+            <aside class="hidden lg:block lg:w-64 lg:shrink-0 sticky top-28 self-start">
+                <div class="card-3d p-4">
+                    <h3 class="font-display font-bold text-xs uppercase tracking-widest text-gray-400 mb-3 px-1">Kategori</h3>
+                    <div id="categorySidebar" class="flex flex-col gap-1.5 max-h-[65vh] overflow-y-auto pr-1">
+                    </div>
+                </div>
+            </aside>
+
+            <section class="mb-20 flex-1 min-w-0">
+                <div id="content">
+                    <div id="noResults" class="text-center py-14 card-3d hidden">
+                        <div class="max-w-md mx-auto px-4">
+                            <h3 class="text-base font-display font-bold text-white mb-2">Tidak ada hasil ditemukan</h3>
+                            <p class="text-gray-400 text-sm mb-6">Coba gunakan kata kunci lain atau periksa ejaan pencarian Anda.</p>
+                            <button id="clearSearchBtn" class="btn-3d text-sm px-5 py-2.5">
+                                Bersihkan Pencarian
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="apiList" class="space-y-6">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="pt-12 mt-4 border-t border-[var(--border-color)] scroll-reveal">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <img src="https://d.top4top.io/p_3866f3zva1.jpg" alt="api zaidev Logo" class="brand-logo" style="width:28px;height:28px;" onerror="this.style.display='none'">
+                    <p id="wm" class="text-gray-400 font-semibold text-sm font-mono">© 2026 api zaidev v2.0 · 𝓩aidie - t.me/zdven · All rights reserved.</p>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        (function () {
+            const modal = document.getElementById('donasiModal');
+            if (!modal) return;
+            const closeBtn = document.getElementById('donasiCloseBtn');
+            const openBtns = document.querySelectorAll('[data-donasi-open]');
+            const tabBtns = modal.querySelectorAll('.donasi-tab-btn');
+            const panels = modal.querySelectorAll('.donasi-panel');
+
+            function openModal() {
+                modal.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            }
+            function closeModal() {
+                modal.classList.remove('show');
+                document.body.style.overflow = '';
+            }
+            openBtns.forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const hamburgerToggle = document.getElementById('hamburger-toggle');
+                    if (hamburgerToggle) hamburgerToggle.checked = false;
+                    openModal();
+                });
+            });
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('show')) closeModal();
+            });
+
+            tabBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const country = btn.getAttribute('data-country');
+                    tabBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+                    panels.forEach(function (p) {
+                        p.classList.toggle('hidden', p.getAttribute('data-country-panel') !== country);
+                    });
+                });
+            });
+
+            function fallbackCopy(text, cb) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+                if (cb) cb();
+            }
+
+            function downloadImage(url, filename, btn) {
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengunduh...';
+                btn.disabled = true;
+                fetch(url, { mode: 'cors' })
+                    .then(function (res) {
+                        if (!res.ok) throw new Error('fetch failed');
+                        return res.blob();
+                    })
+                    .then(function (blob) {
+                        const blobUrl = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = blobUrl;
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 4000);
+                        btn.innerHTML = '<i class="fas fa-check"></i> Terunduh';
+                        setTimeout(function () { btn.innerHTML = originalHTML; btn.disabled = false; }, 1800);
+                    })
+                    .catch(function () {
+                        window.open(url, '_blank');
+                        btn.innerHTML = originalHTML;
+                        btn.disabled = false;
+                    });
+            }
+
+            modal.querySelectorAll('.donasi-download-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const url = btn.getAttribute('data-download-url');
+                    const filename = btn.getAttribute('data-download-name') || 'qr.jpg';
+                    downloadImage(url, filename, btn);
+                });
+            });
+
+            modal.querySelectorAll('.donasi-copy-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const text = btn.getAttribute('data-copy');
+                    const original = btn.innerHTML;
+                    function done() {
+                        btn.innerHTML = '<i class="fas fa-check"></i> Disalin';
+                        btn.classList.add('copied');
+                        setTimeout(function () {
+                            btn.innerHTML = original;
+                            btn.classList.remove('copied');
+                        }, 1800);
+                    }
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+                    } else {
+                        fallbackCopy(text, done);
+                    }
+                });
+            });
+        })();
+
+        let settings = {};
+        let allApiItems = [];
+        let originalCategories = [];
+        let activeCategoryFilter = '';
+
+        const categoryIcons = {
+            'Downloader': 'fas fa-download',
+            'Imagecreator': 'fas fa-image',
+            'Openai': 'fas fa-robot',
+            'Random': 'fas fa-shuffle',
+            'Search': 'fas fa-magnifying-glass',
+            'Stalker': 'fas fa-user-secret',
+            'Tools': 'fas fa-screwdriver-wrench',
+            'Orderkuota': 'fas fa-sim-card',
+            'AI Tools': 'fas fa-brain',
+            'Entertainment': 'fas fa-gamepad',
+            'Utilities': 'fas fa-gears',
+            'Social Media': 'fas fa-share-nodes',
+            'Canvas': 'fas fa-paintbrush'
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setInterval(function() { if (typeof updateStats === 'function') updateStats(); }, 15000);
+        });
+
+        async function initializeApp() {
+            var modalShown = false;
+            function finishBoot() {
+                if (modalShown) return;
+                modalShown = true;
+                showWelcomeModal();
+            }
+            setTimeout(finishBoot, 2500);
+
+            try {
+                settings = await loadSettings();
+                setupUI();
+                await loadAPIData();
+                setupEventListeners();
+                setTimeout(finishBoot, 200);
+            } catch (error) {
+                settings = getDefaultSettings();
+                setupUI();
+                try {
+                    var apiData = await loadSettings();
+                    originalCategories = apiData.categories || [];
+                    renderAPIData(originalCategories);
+                    initializeCategoryFilters();
+                    updateStats();
+                } catch (e2) {}
+                setupEventListeners();
+                setTimeout(finishBoot, 200);
+            }
+            setTimeout(function() {
+                if (!modalShown) finishBoot();
+            }, 5000);
+        }
+
+        function showWelcomeModal() {
+            var loadingScreen = document.getElementById('loadingScreen');
+            if (loadingScreen) {
+                loadingScreen.style.opacity = '0';
+                loadingScreen.style.display = 'none';
+                loadingScreen.style.pointerEvents = 'none';
+                loadingScreen.style.zIndex = '-1';
+            }
+            var modal = document.getElementById('welcomeModal');
+            if (modal) {
+                modal.style.cssText = 'display:flex !important; opacity:1 !important; pointer-events:auto !important; z-index:10001 !important; position:fixed; inset:0; width:100vw; height:100vh; background:rgba(13,17,23,0.85); backdrop-filter:blur(8px); justify-content:center; align-items:center; padding:1rem;';
+                modal.classList.add('show');
+            }
+        }
+
+        function closeWelcomeModal() {
+            var modal = document.getElementById('welcomeModal');
+            if (modal) {
+                modal.classList.remove('show');
+                modal.style.opacity = '0';
+                modal.style.pointerEvents = 'none';
+                setTimeout(function() {
+                    if (!modal.classList.contains('show')) {
+                        modal.style.display = 'none';
+                    }
+                }, 300);
+            }
+        }
+
+        function copyPublicKey() {
+            navigator.clipboard.writeText('qsr');
+            showToast('Public key berhasil disalin!', 'success');
+        }
+
+        async function loadSettings() {
+            try {
+                const response = await fetch("/settings", { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return await response.json();
+            } catch (error) {
+                return getDefaultSettings();
+            }
+        }
+
+        async function loadAPIData() {
+            try {
+                let apiData = await loadSettings();
+                settings.categories = apiData.categories || [];
+                originalCategories = JSON.parse(JSON.stringify(settings.categories || []));
+
+                allApiItems = [];
+                originalCategories.forEach(category => {
+                    if (category && category.items) {
+                        category.items.forEach(item => {
+                            if (item) { allApiItems.push({ ...item, category: category.name }); }
+                        });
+                    }
+                });
+
+                renderAPIData(originalCategories);
+                initializeCategoryFilters();
+                updateStats();
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        function getDefaultSettings() {
+            return {
+                name: "api zaidev",
+                creator: "𝓩aidie - t.me/zdven",
+                description: "api zaidev v2.0 Documentation",
+                categories: [],
+                linkWhatsapp: "https://whatsapp.com/channel/0029VbDXLvz545v2E4iNgR1F"
+            };
+        }
+
+        function setupUI() {
+            const titleApiNav = document.getElementById('titleApiNav');
+            if (titleApiNav) titleApiNav.textContent = settings.name || "api zaidev";
+
+            const wmApi = document.getElementById('wm');
+            if (wmApi) wmApi.textContent = `© 2026 api zaidev v2.0 · ${settings.creator || "𝓩aidie - t.me/zdven"}. All rights reserved.`;
+
+            const wa = document.getElementById("Whatsapp");
+            if (wa) wa.href = settings.linkWhatsapp || '#';
+            const waDesktop = document.getElementById("WhatsappDesktop");
+            if (waDesktop) waDesktop.href = settings.linkWhatsapp || '#';
+        }
+
+        function initializeCategoryFilters() {
+            const categoryScroll = document.getElementById('categoryScroll');
+            const categorySidebar = document.getElementById('categorySidebar');
+            if (!categoryScroll && !categorySidebar) return;
+
+            if (categoryScroll) categoryScroll.innerHTML = '';
+            if (categorySidebar) categorySidebar.innerHTML = '';
+
+            if (!originalCategories || originalCategories.length === 0) return;
+
+            
+            const allCount = originalCategories.reduce((sum, c) => sum + (c.items?.length || 0), 0);
+            if (categoryScroll) {
+                categoryScroll.innerHTML += `
+                    <button class="category-filter btn-3d shrink-0 px-4 py-2 text-xs font-bold flex items-center gap-2 is-active" data-category="">
+                        <i class="fas fa-layer-group"></i>
+                        <span>Semua</span>
+                        <span class="text-[10px] bg-[#21262d] text-gray-300 py-0.5 px-1.5 rounded-full">${allCount}</span>
+                    </button>
+                `;
+            }
+            if (categorySidebar) {
+                categorySidebar.innerHTML += `
+                    <button class="category-filter-sidebar sidebar-cat-btn is-active" data-category="">
+                        <i class="fas fa-layer-group"></i>
+                        <span>Semua</span>
+                        <span class="cat-count">${allCount}</span>
+                    </button>
+                `;
+            }
+
+            originalCategories.forEach((category) => {
+                if (!category || !category.name) return;
+                const icon = categoryIcons[category.name] || 'fas fa-folder';
+
+                if (categoryScroll) {
+                    categoryScroll.innerHTML += `
+                        <button class="category-filter btn-3d shrink-0 px-4 py-2 text-xs font-bold flex items-center gap-2" data-category="${category.name.toLowerCase()}">
+                            <i class="${icon}"></i>
+                            <span>${category.name}</span>
+                            <span class="text-[10px] bg-[#21262d] text-gray-300 py-0.5 px-1.5 rounded-full">${category.items?.length || 0}</span>
+                        </button>
+                    `;
+                }
+
+                if (categorySidebar) {
+                    categorySidebar.innerHTML += `
+                        <button class="category-filter-sidebar sidebar-cat-btn" data-category="${category.name.toLowerCase()}">
+                            <i class="${icon}"></i>
+                            <span>${category.name}</span>
+                            <span class="cat-count">${category.items?.length || 0}</span>
+                        </button>
+                    `;
+                }
+            });
+
+            
+            activeCategoryFilter = '';
+
+            function syncActiveState(selectedCategory) {
+                document.querySelectorAll('.category-filter').forEach(f => {
+                    f.classList.toggle('is-active', f.dataset.category === selectedCategory);
+                });
+                document.querySelectorAll('.category-filter-sidebar').forEach(f => {
+                    f.classList.toggle('is-active', f.dataset.category === selectedCategory);
+                });
+            }
+
+            document.querySelectorAll('.category-filter, .category-filter-sidebar').forEach((filter) => {
+                filter.addEventListener('click', function() {
+                    const category = this.dataset.category;
+                    syncActiveState(category);
+                    activeCategoryFilter = category;
+                    applyCategoryFilter(category);
+                    if (window.innerWidth >= 1024) {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            });
+
+            
+            renderAPIData(originalCategories);
+            updateStats();
+        }
+
+        function applyCategoryFilter(category) {
+            let filteredCategories;
+            if (!category || category === '') {
+                filteredCategories = originalCategories;
+            } else {
+                filteredCategories = originalCategories.filter(cat =>
+                    cat.name.toLowerCase() === category.toLowerCase()
+                );
+            }
+            renderAPIData(filteredCategories);
+            updateSearchResultsCount();
+        }
+
+        function formatUptime(seconds) {
+            var n = Number(seconds);
+            if (!isFinite(n) || n < 0) return '—';
+            var s = Math.floor(n);
+            var d = Math.floor(s / 86400);
+            var h = Math.floor((s % 86400) / 3600);
+            var m = Math.floor((s % 3600) / 60);
+            if (d > 0) return d + 'd ' + h + 'h';
+            if (h > 0) return h + 'h ' + m + 'm';
+            if (m > 0) return m + 'm';
+            return s + 's';
+        }
+
+        function updateStats() {
+            var totalEndpoints = document.getElementById('totalEndpoints');
+            var totalCategories = document.getElementById('totalCategories');
+            var statusReady = document.getElementById('statusReady');
+
+            var endpointCount = 0;
+            var categoryCount = (originalCategories || []).length;
+            (originalCategories || []).forEach(function(category) {
+                endpointCount += (category.items || []).length;
+            });
+            if (totalEndpoints && endpointCount > 0) totalEndpoints.textContent = endpointCount;
+            if (totalCategories && categoryCount > 0) totalCategories.textContent = categoryCount;
+
+            Promise.all([
+                fetch('/health', { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
+                fetch('/settings', { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; })
+            ]).then(function(results) {
+                var health = results[0];
+                var settingsData = results[1];
+                if (health) {
+                    if (statusReady && health.uptime != null) {
+                        statusReady.textContent = formatUptime(health.uptime);
+                        statusReady.title = 'Server uptime: ' + Math.floor(Number(health.uptime)) + ' detik';
+                    }
+                    if (totalEndpoints && typeof health.endpoints === 'number' && health.endpoints > 0) {
+                        totalEndpoints.textContent = health.endpoints;
+                    }
+                }
+                if (settingsData) {
+                    if (totalCategories) {
+                        var cats = settingsData.categories || [];
+                        var metaCats = settingsData.metadata && settingsData.metadata.totalCategories;
+                        totalCategories.textContent = metaCats != null ? metaCats : cats.length;
+                    }
+                    if (totalEndpoints && (!health || typeof health.endpoints !== 'number')) {
+                        var metaEp = settingsData.metadata && settingsData.metadata.totalEndpoints;
+                        if (metaEp != null) totalEndpoints.textContent = metaEp;
+                    }
+                }
+            });
+        }
+
+        function renderAPIData(categories) {
+            const apiList = document.getElementById('apiList');
+            if (!apiList) return;
+
+            if (!categories || categories.length === 0) {
+                apiList.innerHTML = `
+                    <div class="text-center py-14 card-3d">
+                        <h3 class="text-lg font-display font-bold text-white mb-2">Tidak ada endpoint tersedia</h3>
+                        <p class="text-gray-400 text-sm">Periksa kembali nanti atau hubungi administrator.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            categories.forEach((category) => {
+                if (!category || !category.name) return;
+                const realCatIndex = originalCategories.findIndex(c => c && c.name === category.name);
+                if (realCatIndex === -1) return;
+                const catIndex = realCatIndex;
+
+                const icon = categoryIcons[category.name] || 'fas fa-folder';
+                html += `<div class="mb-2"><span class="category-header"><i class="${icon} text-[#58a6ff]"></i> ${category.name}</span></div>`;
+                html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">`;
+
+                if (category.items && category.items.length > 0) {
+                    category.items.forEach((item) => {
+                        if (!item) return;
+                        const origItems = originalCategories[realCatIndex].items || [];
+                        let endpointIndex = origItems.findIndex(oi => oi && oi.path === item.path && oi.name === item.name);
+                        if (endpointIndex === -1) endpointIndex = origItems.findIndex(oi => oi && oi.path === item.path);
+                        if (endpointIndex === -1) return;
+
+                        const method = item.method || "GET";
+                        const path = item.path || '';
+                        const itemName = item.name || 'Unnamed Endpoint';
+                        const itemDesc = item.description || 'Tidak ada deskripsi';
+                        let initialUrl = window.location.origin + path;
+                        const formId = `form-${catIndex}-${endpointIndex}`;
+
+                        html += `
+                            <div class="api-item" data-method="${method.toLowerCase()}" data-path="${path}" data-alias="${itemName}">
+                                <div class="api-item-content" onclick="toggleEndpoint(${catIndex}, ${endpointIndex}, this)">
+                                    <div>
+                                        <h5 class="font-display font-bold text-white text-sm">${itemName}</h5>
+                                        <p class="mb-0 text-muted font-medium">${itemDesc}</p>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button class="btn-dark-custom">${method}</button>
+                                        <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                                    </div>
+                                </div>
+
+                                <div id="endpoint-${catIndex}-${endpointIndex}" class="endpoint-expand">
+                                    <div class="endpoint-panel">
+                                        <form id="${formId}">
+                                            <div class="mb-5 space-y-4" id="params-container-${catIndex}-${endpointIndex}"></div>
+
+                                            <div class="mb-6">
+                                                <div class="code-block px-4 py-3">
+                                                    <span class="text-xs text-[#58a6ff] truncate block" id="url-display-${catIndex}-${endpointIndex}">${initialUrl}</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex gap-3">
+                                                <button type="button" onclick="executeRequest(${catIndex}, ${endpointIndex}, '${method}')"
+                                                        class="btn-3d btn-primary flex-1 py-2.5 px-4 text-xs flex items-center justify-center gap-2">
+                                                    <i class="fas fa-play"></i> Eksekusi Request
+                                                </button>
+                                                <button type="button" onclick="clearResponse(${catIndex}, ${endpointIndex})"
+                                                        class="btn-3d px-4 text-xs flex items-center justify-center gap-2">
+                                                    <i class="fas fa-rotate-left"></i>
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <div id="response-${catIndex}-${endpointIndex}" class="mt-6 hidden">
+                                            <div class="flex justify-between items-center mb-3">
+                                                <span class="content-type-badge" id="content-type-${catIndex}-${endpointIndex}"></span>
+                                                <div class="flex items-center gap-3">
+                                                    <span class="text-xs font-mono text-gray-400" id="response-time-${catIndex}-${endpointIndex}"></span>
+                                                    <button onclick="copyResponse(${catIndex}, ${endpointIndex})" class="text-gray-400 hover:text-white transition-colors"><i class="fas fa-copy"></i></button>
+                                                </div>
+                                            </div>
+
+                                            <div class="card-3d overflow-hidden bg-[#0d1117]">
+                                                <div class="response-media-container p-4" id="response-content-${catIndex}-${endpointIndex}"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                html += `</div>`;
+            });
+
+            apiList.innerHTML = html;
+
+            setTimeout(() => {
+                if (categories && categories.length > 0) {
+                    categories.forEach((category) => {
+                        if (!category || !category.items) return;
+                        const realCatIndex = originalCategories.findIndex(c => c && c.name === category.name);
+                        if (realCatIndex === -1) return;
+                        const origItems = originalCategories[realCatIndex].items || [];
+                        category.items.forEach((item) => {
+                            if (!item) return;
+                            let endpointIndex = origItems.findIndex(oi => oi && oi.path === item.path && oi.name === item.name);
+                            if (endpointIndex === -1) endpointIndex = origItems.findIndex(oi => oi && oi.path === item.path);
+                            if (endpointIndex === -1) return;
+                            initializeEndpointParameters(realCatIndex, endpointIndex, item);
+                        });
+                    });
+                }
+            }, 100);
+        }
+
+        function setupEventListeners() {
+            const searchInput = document.getElementById('searchInput');
+            const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function() { handleSearch(this.value); });
+            }
+            if (clearSearchBtn) {
+                clearSearchBtn.addEventListener('click', function() {
+                    document.getElementById('searchInput').value = '';
+                    handleSearch('');
+                });
+            }
+
+            const hamburgerToggle = document.getElementById('hamburger-toggle');
+            if (hamburgerToggle) {
+                hamburgerToggle.addEventListener('change', function() {
+                    document.body.style.overflow = this.checked ? 'hidden' : 'auto';
+                });
+            }
+        }
+
+        function initializeEndpointParameters(catIndex, endpointIndex, item) {
+            const paramsContainer = document.getElementById(`params-container-${catIndex}-${endpointIndex}`);
+            if (!paramsContainer) return;
+
+            const method = item.method || "GET";
+            const parameters = item.parameters || {};
+
+            if (Object.keys(parameters).length === 0) {
+                paramsContainer.innerHTML = '';
+                return;
+            }
+
+            let paramsHtml = '';
+            for (const [paramName, paramConfig] of Object.entries(parameters)) {
+                const required = paramConfig.required !== false;
+                const type = paramConfig.type || "string";
+                const escAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                const rawExample = paramConfig.example;
+                const example = (rawExample !== undefined && rawExample !== null && typeof rawExample === 'object') ? JSON.stringify(rawExample) : (rawExample || "");
+                let value = paramConfig.value || "";
+                if (!value && (type === "array" || type === "object") && example) value = example;
+                const selection = paramConfig.selection || [];
+
+                let inputField = '';
+                if (type === "select") {
+                    let options = '';
+                    selection.forEach(option => {
+                        const selected = option === value ? 'selected' : '';
+                        options += `<option value="${option}" ${selected}>${option}</option>`;
+                    });
+                    inputField = `<select name="${paramName}" id="param-${catIndex}-${endpointIndex}-${paramName}" class="form-control-custom text-xs w-full" ${required ? 'required' : ''}>${options}</select>`;
+                } else if (type === "file" || type === "image" || type === "video" || type === "audio") {
+                    inputField = `
+                        <input type="file" name="${paramName}" id="param-${catIndex}-${endpointIndex}-${paramName}" class="form-control-custom w-full text-xs" ${required ? 'required' : ''} onchange="handleFileSelect(${catIndex}, ${endpointIndex}, '${paramName}', this)">
+                        <div id="file-info-${catIndex}-${endpointIndex}-${paramName}" class="mt-1 text-xs text-emerald-400 font-bold hidden"></div>
+                    `;
+                } else {
+                    const inputType = type === "number" ? "number" : "text";
+                    const placeholder = example ? `Contoh: ${example}` : `Masukkan ${paramName}...`;
+                    inputField = `<input type="${inputType}" name="${paramName}" id="param-${catIndex}-${endpointIndex}-${paramName}" class="form-control-custom text-xs w-full" placeholder="${escAttr(placeholder)}" value="${escAttr(value)}" ${required ? 'required' : ''} autocomplete="off">`;
+                }
+
+                paramsHtml += `
+                    <div>
+                        <label class="block text-gray-300 font-semibold text-xs mb-1 font-mono" for="param-${catIndex}-${endpointIndex}-${paramName}">
+                            ${paramName} ${required ? '<span class="text-rose-400">*</span>' : '<span class="text-gray-500 font-normal">(opsional)</span>'}
+                        </label>
+                        ${inputField}
+                    </div>
+                `;
+            }
+            paramsContainer.innerHTML = paramsHtml;
+
+            if (method === 'GET') {
+                const inputs = paramsContainer.querySelectorAll('input, select');
+                inputs.forEach(input => {
+                    input.addEventListener('input', () => updateRequestUrl(catIndex, endpointIndex));
+                    input.addEventListener('change', () => updateRequestUrl(catIndex, endpointIndex));
+                });
+                const urlDisplay = document.getElementById(`url-display-${catIndex}-${endpointIndex}`);
+                if (urlDisplay) {
+                    urlDisplay.dataset.baseUrl = urlDisplay.textContent.trim().split('?')[0];
+                    setTimeout(() => { updateRequestUrl(catIndex, endpointIndex); }, 100);
+                }
+            }
+        }
+
+        function handleSearch(searchTerm) {
+            const searchTermLower = (searchTerm || '').toLowerCase().trim();
+            const noResults = document.getElementById('noResults');
+
+            if (!searchTermLower) {
+                applyCategoryFilter(activeCategoryFilter);
+                if (noResults) noResults.classList.add('hidden');
+                updateSearchResultsCount();
+                return;
+            }
+
+            let filteredData = [];
+            const categoriesToSearch = (!activeCategoryFilter || activeCategoryFilter === '')
+                ? originalCategories
+                : originalCategories.filter(cat => cat.name.toLowerCase() === activeCategoryFilter);
+
+            categoriesToSearch.forEach(cat => {
+                if (!cat || !cat.items) return;
+                const filteredItems = cat.items.filter(item => {
+                    if (!item) return false;
+                    return (item.name || '').toLowerCase().includes(searchTermLower) ||
+                           (item.description || '').toLowerCase().includes(searchTermLower) ||
+                           (item.path || '').toLowerCase().includes(searchTermLower);
+                });
+                if (filteredItems.length > 0) {
+                    filteredData.push({ ...cat, items: filteredItems });
+                }
+            });
+
+            if (filteredData.length === 0) {
+                document.getElementById('apiList').innerHTML = '';
+                if (noResults) noResults.classList.remove('hidden');
+            } else {
+                renderAPIData(filteredData);
+                if (noResults) noResults.classList.add('hidden');
+            }
+            updateSearchResultsCount(searchTermLower, filteredData);
+        }
+
+        function updateSearchResultsCount(searchTerm = '', filteredData = null) {
+            const searchResultsCount = document.getElementById('searchResultsCount');
+            const resultsCount = document.getElementById('resultsCount');
+            if (!searchResultsCount || !resultsCount) return;
+            if (!searchTerm) {
+                searchResultsCount.classList.add('hidden');
+                return;
+            }
+            let totalItems = 0;
+            if (filteredData) {
+                filteredData.forEach(cat => { totalItems += (cat.items || []).length; });
+            }
+            resultsCount.textContent = totalItems;
+            searchResultsCount.classList.remove('hidden');
+        }
+
+        function toggleEndpoint(catIndex, endpointIndex, headerEl) {
+            const endpoint = document.getElementById(`endpoint-${catIndex}-${endpointIndex}`);
+            if (endpoint) {
+                endpoint.classList.toggle('open');
+                if (endpoint.classList.contains('open')) {
+                    setTimeout(() => { endpoint.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 300);
+                }
+            }
+        }
+
+        function updateRequestUrl(catIndex, endpointIndex) {
+            const form = document.getElementById(`form-${catIndex}-${endpointIndex}`);
+            const urlDisplay = document.getElementById(`url-display-${catIndex}-${endpointIndex}`);
+            if (!form || !urlDisplay) return { url: '', hasErrors: false };
+
+            let baseUrl = urlDisplay.dataset.baseUrl || urlDisplay.textContent.trim().split('?')[0];
+            const params = new URLSearchParams();
+            form.querySelectorAll('input[type="text"], input[type="number"], select').forEach(input => {
+                if (input.name && input.value.trim()) params.append(input.name, input.value.trim());
+            });
+
+            const queryString = params.toString();
+            const finalUrl = baseUrl + (queryString ? '?' + queryString : '');
+            urlDisplay.textContent = finalUrl;
+            return { url: finalUrl, hasErrors: false };
+        }
+
+        async function executeRequest(catIndex, endpointIndex, method) {
+            const item = originalCategories[catIndex]?.items[endpointIndex];
+            if (!item) return;
+
+            const responseDiv = document.getElementById(`response-${catIndex}-${endpointIndex}`);
+            const responseContent = document.getElementById(`response-content-${catIndex}-${endpointIndex}`);
+            const responseTime = document.getElementById(`response-time-${catIndex}-${endpointIndex}`);
+            const contentTypeBadge = document.getElementById(`content-type-${catIndex}-${endpointIndex}`);
+
+            responseDiv.classList.remove('hidden');
+            responseContent.innerHTML = `<div class="text-center py-8"><div class="req-loader-wrap relative mx-auto mb-4"><div class="req-cube"><div class="rf rf-f"></div><div class="rf rf-b"></div><div class="rf rf-r"></div><div class="rf rf-l"></div><div class="rf rf-t"></div><div class="rf rf-bt"></div></div></div><p class="text-xs text-gray-400 font-mono tracking-wide">Mengirim request...</p></div>`;
+
+            const startTime = Date.now();
+            try {
+                let requestOptions = { method: method, headers: { 'Accept': '*/*' } };
+                let requestUrl = '';
+
+                if (method === 'POST' || method === 'PUT') {
+                    const form = document.getElementById(`form-${catIndex}-${endpointIndex}`);
+                    const fileInputs = Array.from(form.querySelectorAll('input[type="file"]')).filter(input => input.files[0]);
+                    const fieldTypes = item.parameters || {};
+                    if (fileInputs.length) {
+                        const formData = new FormData();
+                        fileInputs.forEach(input => formData.append(input.name, input.files[0]));
+                        form.querySelectorAll('input[type="text"], input[type="number"], select').forEach(input => {
+                            if (input.value.trim()) formData.append(input.name, input.value.trim());
+                        });
+                        requestOptions.body = formData;
+                    } else {
+                        const payload = {};
+                        form.querySelectorAll('input[type="text"], input[type="number"], select').forEach(input => {
+                            const raw = input.value.trim();
+                            if (!input.name || !raw) return;
+                            const type = (fieldTypes[input.name] || {}).type;
+                            if (type === 'array' || type === 'object') {
+                                try { payload[input.name] = JSON.parse(raw); } catch (_) { payload[input.name] = raw; }
+                            } else if (type === 'number') {
+                                payload[input.name] = Number(raw);
+                            } else {
+                                payload[input.name] = raw;
+                            }
+                        });
+                        requestOptions.headers['Content-Type'] = 'application/json';
+                        requestOptions.body = JSON.stringify(payload);
+                    }
+                    requestUrl = document.getElementById(`url-display-${catIndex}-${endpointIndex}`).textContent.trim().split('?')[0];
+                } else {
+                    requestUrl = updateRequestUrl(catIndex, endpointIndex).url;
+                }
+
+                const response = await fetch(requestUrl, requestOptions);
+                responseTime.textContent = `${Date.now() - startTime}ms`;
+                const contentType = response.headers.get('content-type') || '';
+                contentTypeBadge.textContent = `${response.status} ${contentType.split(';')[0] || 'unknown'}`;
+                const escHtml = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                if (contentType.includes('application/json')) {
+                    const data = await response.json();
+                    responseContent.innerHTML = `<div class="text-xs font-mono p-3 ${response.ok ? 'text-[#58a6ff]' : 'text-rose-400'} overflow-auto max-h-80 whitespace-pre-wrap">${escHtml(JSON.stringify(data, null, 2))}</div>`;
+                } else if (contentType.includes('image/')) {
+                    const blob = await response.blob();
+                    responseContent.innerHTML = `<img src="${URL.createObjectURL(blob)}" class="max-h-80 object-contain" />`;
+                } else {
+                    const text = await response.text();
+                    responseContent.innerHTML = `<div class="text-xs font-mono p-3 ${response.ok ? 'text-gray-300' : 'text-rose-400'} overflow-auto max-h-80 whitespace-pre-wrap">${escHtml(text.slice(0, 4000))}</div>`;
+                }
+                if (!response.ok) {
+                    showToast(`Server membalas HTTP ${response.status}`, 'error');
+                    return;
+                }
+                showToast('Request berhasil dieksekusi!', 'success');
+            } catch (error) {
+                responseContent.innerHTML = `<div class="text-center py-6 text-rose-400 text-xs font-mono">Error: ${error.message}</div>`;
+                responseTime.textContent = 'Error';
+                showToast('Gagal mengeksekusi request', 'error');
+            }
+        }
+
+        function clearResponse(catIndex, endpointIndex) {
+            const form = document.getElementById(`form-${catIndex}-${endpointIndex}`);
+            const responseDiv = document.getElementById(`response-${catIndex}-${endpointIndex}`);
+            if (form) form.reset();
+            if (responseDiv) responseDiv.classList.add('hidden');
+            showToast('Form dibersihkan', 'info');
+        }
+
+        function copyResponse(catIndex, endpointIndex) {
+            const content = document.getElementById(`response-content-${catIndex}-${endpointIndex}`);
+            if (content) {
+                navigator.clipboard.writeText(content.textContent || content.innerText);
+                showToast('Berhasil disalin ke clipboard!', 'success');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast show';
+            toast.innerHTML = `<i class="fas fa-info-circle text-[#58a6ff]"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        function handleFileSelect(catIndex, endpointIndex, paramName, fileInput) {
+            const info = document.getElementById(`file-info-${catIndex}-${endpointIndex}-${paramName}`);
+            if (fileInput.files[0] && info) {
+                info.textContent = `File dipilih: ${fileInput.files[0].name}`;
+                info.classList.remove('hidden');
+            }
+        }
+
+        function bindTilt3d(el, maxDeg) {
+            if (!el || el.dataset.tiltBound) return;
+            el.dataset.tiltBound = '1';
+            var max = maxDeg || 8;
+            el.addEventListener('mousemove', function(e) {
+                var r = el.getBoundingClientRect();
+                var rx = ((e.clientY - r.top - r.height / 2) / (r.height / 2)) * -max;
+                var ry = ((e.clientX - r.left - r.width / 2) / (r.width / 2)) * max;
+                el.style.transform = 'perspective(900px) translateZ(8px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+            });
+            el.addEventListener('mouseleave', function() {
+                el.style.transition = 'transform 0.45s cubic-bezier(0.22,1,0.36,1)';
+                el.style.transform = 'perspective(900px) translateZ(0) rotateX(0deg) rotateY(0deg)';
+            });
+            el.addEventListener('mouseenter', function() {
+                el.style.transition = 'none';
+            });
+        }
+
+        function bindAllTilts() {
+            document.querySelectorAll('.card-3d, .stat-card, .api-item-content').forEach(function(el) {
+                bindTilt3d(el, el.classList.contains('api-item-content') ? 5 : 7);
+            });
+        }
+
+        var tiltObserver = new MutationObserver(function() { bindAllTilts(); });
+        tiltObserver.observe(document.body, { childList: true, subtree: true });
+        bindAllTilts();
+
+        window.onload = function() {
+            var container = document.getElementById('webgl-container');
+            if (!container || typeof THREE === 'undefined') return;
+            var scene = new THREE.Scene();
+            var camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            var renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+            var geom = new THREE.IcosahedronGeometry(1.2, 0);
+            var mat = new THREE.MeshBasicMaterial({ color: 0x1f6feb, wireframe: true, transparent: true, opacity: 0.25 });
+            var group = new THREE.Group();
+            for (var i = 0; i < 12; i++) {
+                var mesh = new THREE.Mesh(geom, mat);
+                mesh.position.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
+                group.add(mesh);
+            }
+            scene.add(group);
+            camera.position.z = 10;
+            function animate() {
+                requestAnimationFrame(animate);
+                group.rotation.x += 0.001;
+                group.rotation.y += 0.0015;
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', function() {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            bindAllTilts();
+        };
+    </script>
+</body>
+</html>
+
