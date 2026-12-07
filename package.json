@@ -1,0 +1,19 @@
+{
+  "name": "api-zaidev",
+  "version": "1.1.0",
+  "description": "api zaidev: magic link, Olma AI, dan layanan musik Avora.",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --no-deprecation index.js"
+  },
+  "author": "zaidev",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.8",
+    "chalk": "^4.1.2",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "youtubei.js": "^13.5.0"
+  }
+}
